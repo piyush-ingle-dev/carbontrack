@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+{% block title %}Log Today — CarbonTrack{% endblock %}
+{% block content %}
+<div class="page-wrap page-narrow">
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">Log Today's Activity</h1>
+            <p class="page-subtitle">{{ today }} — Fill in what you did and get your score + AI tips</p>
+        </div>
+    </div>
+
+    {% if existing %}
+    <div class="alert-banner alert-info" role="status">
+        <span aria-hidden="true">ℹ️</span>
+        <span>You already logged today. Submitting again will update your entry.</span>
+    </div>
+    {% endif %}
+
+    <form method="POST" id="logForm" novalidate aria-label="Daily activity log form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <div class="card form-card">
+            <div class="form-section-header">
+                <span class="form-section-icon" aria-hidden="true">🚗</span>
+                <div>
+                    <h2 class="form-section-title">Transport</h2>
+                    <p class="form-section-sub">How you got around today</p>
+                </div>
+            </div>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="transport_type">Primary mode of transport</label>
+                    <select name="transport_type" id="transport_type" aria-describedby="transport_hint">
+                        <option value="walking_cycling" {% if not existing or existing.transport_type=='walking_cycling' %}selected{% endif %}>🚶 Walking / Cycling</option>
+                        <option value="bus" {% if existing and existing.transport_type=='bus' %}selected{% endif %}>🚌 Bus / Metro</option>
+                        <option value="train" {% if existing and existing.transport_type=='train' %}selected{% endif %}>🚆 Train</option>
+                        <option value="car_electric" {% if existing and existing.transport_type=='car_electric' %}selected{% endif %}>⚡ Car (Electric)</option>
+                        <option value="bike_motorbike" {% if existing and existing.transport_type=='bike_motorbike' %}selected{% endif %}>🏍️ Bike / Motorbike</option>
+                        <option value="car_petrol" {% if existing and existing.transport_type=='car_petrol' %}selected{% endif %}>🚗 Car (Petrol)</option>
+                        <option value="car_diesel" {% if existing and existing.transport_type=='car_diesel' %}selected{% endif %}>🚗 Car (Diesel)</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="transport_km">Distance travelled (km)</label>
+                    <input type="number" name="transport_km" id="transport_km" min="0" step="0.1"
+                           value="{{ existing.transport_km if existing else '0' }}"
+                           placeholder="e.g. 15" aria-describedby="km_hint">
+                    <span class="input-hint" id="km_hint">Enter 0 if you stayed home</span>
+                </div>
+                <div class="form-group">
+                    <label for="flights_hours">Flight hours today</label>
+                    <input type="number" name="flights_hours" id="flights_hours" min="0" step="0.5"
+                           value="{{ existing.flights_hours if existing else '0' }}"
+                           placeholder="0 if none" aria-describedby="flight_hint">
+                    <span class="input-hint" id="flight_hint">1 flight hour ≈ 90 kg CO₂</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="card form-card">
+            <div class="form-section-header">
+                <span class="form-section-icon" aria-hidden="true">🥗</span>
+                <div>
+                    <h2 class="form-section-title">Food &amp; Diet</h2>
+                    <p class="form-section-sub">What you ate today</p>
+                </div>
+            </div>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="diet_type">Diet type today</label>
+                    <select name="diet_type" id="diet_type">
+                        <option value="vegan" {% if existing and existing.diet_type=='vegan' %}selected{% endif %}>🌱 Vegan</option>
+                        <option value="vegetarian" {% if existing and existing.diet_type=='vegetarian' %}selected{% endif %}>🥦 Vegetarian</option>
+                        <option value="pescatarian" {% if existing and existing.diet_type=='pescatarian' %}selected{% endif %}>🐟 Pescatarian</option>
+                        <option value="meat_sometimes" {% if not existing or existing.diet_type=='meat_sometimes' %}selected{% endif %}>🍗 Meat (some meals)</option>
+                        <option value="meat_daily" {% if existing and existing.diet_type=='meat_daily' %}selected{% endif %}>🥩 Meat (every meal)</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="food_waste">Food wasted today</label>
+                    <select name="food_waste" id="food_waste">
+                        <option value="none" {% if not existing or existing.food_waste=='none' %}selected{% endif %}>None</option>
+                        <option value="a_little" {% if existing and existing.food_waste=='a_little' %}selected{% endif %}>A little</option>
+                        <option value="moderate" {% if existing and existing.food_waste=='moderate' %}selected{% endif %}>Moderate</option>
+                        <option value="a_lot" {% if existing and existing.food_waste=='a_lot' %}selected{% endif %}>A lot</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <div class="card form-card">
+            <div class="form-section-header">
+                <span class="form-section-icon" aria-hidden="true">⚡</span>
+                <div>
+                    <h2 class="form-section-title">Home Energy</h2>
+                    <p class="form-section-sub">Electricity and gas usage</p>
+                </div>
+            </div>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="electricity_kwh">Electricity used today (kWh)</label>
+                    <input type="number" name="electricity_kwh" id="electricity_kwh" min="0" step="0.1"
+                           value="{{ existing.electricity_kwh if existing else '5' }}"
+                           placeholder="e.g. 5" aria-describedby="elec_hint">
+                    <span class="input-hint" id="elec_hint">Average home uses 8–15 kWh/day</span>
+                </div>
+                <div class="form-group">
+                    <label for="gas_usage">Gas / heating usage</label>
+                    <select name="gas_usage" id="gas_usage">
+                        <option value="none" {% if existing and existing.gas_usage=='none' %}selected{% endif %}>None</option>
+                        <option value="low" {% if not existing or existing.gas_usage=='low' %}selected{% endif %}>Low (brief use)</option>
+                        <option value="medium" {% if existing and existing.gas_usage=='medium' %}selected{% endif %}>Medium (a few hours)</option>
+                        <option value="high" {% if existing and existing.gas_usage=='high' %}selected{% endif %}>High (all day)</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <div class="card form-card">
+            <div class="form-section-header">
+                <span class="form-section-icon" aria-hidden="true">🛍️</span>
+                <div>
+                    <h2 class="form-section-title">Shopping</h2>
+                    <p class="form-section-sub">New items bought today</p>
+                </div>
+            </div>
+            <div class="form-grid form-grid-1">
+                <div class="form-group">
+                    <label for="shopping_items">New physical items purchased</label>
+                    <input type="number" name="shopping_items" id="shopping_items" min="0" step="1"
+                           value="{{ existing.shopping_items if existing else '0' }}"
+                           placeholder="0" aria-describedby="shop_hint">
+                    <span class="input-hint" id="shop_hint">Clothes, electronics, household items — each ≈ 0.6 kg CO₂</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="form-submit-row">
+            <button type="submit" class="btn btn-primary btn-lg btn-submit" id="submitBtn"
+                    aria-label="Submit your daily activity log and get AI tips">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"/></svg>
+                Calculate &amp; Get AI Tips
+            </button>
+            <p class="submit-hint" role="status">Takes a few seconds while AI generates your personalised tips</p>
+        </div>
+
+    </form>
+</div>
+{% block scripts %}
+<script>
+document.getElementById('logForm').addEventListener('submit', function() {
+    const btn = document.getElementById('submitBtn');
+    btn.innerHTML = '<span class="spinner" aria-hidden="true"></span> Analysing your data...';
+    btn.disabled = true;
+    btn.setAttribute('aria-busy', 'true');
+});
+</script>
+{% endblock %}
+{% endblock %}

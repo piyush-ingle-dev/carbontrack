@@ -1,0 +1,179 @@
+{% extends "base.html" %}
+{% block title %}Your Results — CarbonTrack{% endblock %}
+{% block head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+{% endblock %}
+{% block content %}
+<div class="page-wrap page-narrow">
+
+    <!-- New badges popup -->
+    {% if new_badges %}
+    <div class="badge-celebration">
+        <div class="badge-cel-inner">
+            <div class="badge-cel-title">🎉 New badge{{ 's' if new_badges|length > 1 }} unlocked!</div>
+            <div class="badge-cel-list">
+                {% for b in new_badges %}
+                <div class="badge-cel-item">
+                    <span class="badge-cel-icon">{{ b.icon }}</span>
+                    <div>
+                        <strong>{{ b.name }}</strong>
+                        <small>{{ b.desc }}</small>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            <button class="badge-cel-close" onclick="this.parentElement.parentElement.remove()">Got it ✓</button>
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">Your Results</h1>
+            <p class="page-subtitle">{{ log.date }}</p>
+        </div>
+        <a href="{{ url_for('log_activity') }}" class="btn btn-outline">Edit log</a>
+    </div>
+
+    <!-- Score hero -->
+    <div class="card results-hero-card">
+        <div class="results-score-wrap">
+            <div class="results-ring-wrap">
+                <canvas id="scoreRing" width="160" height="160"></canvas>
+                <div class="ring-center">
+                    <span class="ring-value">{{ log.total_co2 }}</span>
+                    <span class="ring-unit">kg CO₂</span>
+                </div>
+            </div>
+            <div class="results-context">
+                <div class="results-badge
+                    {% if log.total_co2 <= 6 %}badge-green
+                    {% elif log.total_co2 <= 12 %}badge-yellow
+                    {% else %}badge-red{% endif %}">
+                    {% if log.total_co2 <= 6 %}🌟 Excellent — well below average
+                    {% elif log.total_co2 <= 12 %}🌿 Good — near the global average
+                    {% else %}⚠️ Above average — room to improve{% endif %}
+                </div>
+                <h2 class="results-co2-label">{{ log.total_co2 }} kg CO₂ today</h2>
+                <p class="muted-sm">
+                    Global average is <strong>{{ avg_global }} kg/day</strong>.
+                    You're at <strong>{{ percentage }}%</strong> of that.
+                </p>
+                <div class="results-compare-bar">
+                    <div class="compare-bar-track">
+                        <div class="compare-bar-fill
+                            {% if log.total_co2 <= 6 %}fill-green
+                            {% elif log.total_co2 <= 12 %}fill-yellow
+                            {% else %}fill-red{% endif %}"
+                            style="width: {{ [percentage, 100] | min }}%">
+                        </div>
+                        <div class="compare-bar-avg" style="left: 50%;" title="Global average"></div>
+                    </div>
+                    <div class="compare-bar-labels">
+                        <span>0 kg</span>
+                        <span>Global avg (12 kg)</span>
+                        <span>24 kg</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Breakdown -->
+    <div class="card">
+        <h2 class="card-title" style="margin-bottom:16px;">Activity breakdown</h2>
+        <div class="breakdown-grid">
+            <div class="breakdown-item">
+                <div class="breakdown-icon">🚗</div>
+                <div class="breakdown-info">
+                    <strong>{{ log.transport_type | replace('_',' ') | title }}</strong>
+                    <span>{{ log.transport_km }} km travelled</span>
+                    {% if log.flights_hours > 0 %}
+                    <span>{{ log.flights_hours }}h flight</span>
+                    {% endif %}
+                </div>
+                <div class="breakdown-co2">
+                    {{ (log.transport_km * 0.21) | round(2) }} kg
+                </div>
+            </div>
+            <div class="breakdown-item">
+                <div class="breakdown-icon">🥗</div>
+                <div class="breakdown-info">
+                    <strong>{{ log.diet_type | replace('_',' ') | title }}</strong>
+                    <span>Food waste: {{ log.food_waste | replace('_',' ') }}</span>
+                </div>
+                <div class="breakdown-co2">
+                    ~{{ {'vegan':1.5,'vegetarian':2.5,'pescatarian':3.5,'meat_sometimes':5.0,'meat_daily':7.5}.get(log.diet_type, 2.5) }} kg
+                </div>
+            </div>
+            <div class="breakdown-item">
+                <div class="breakdown-icon">⚡</div>
+                <div class="breakdown-info">
+                    <strong>{{ log.electricity_kwh }} kWh electricity</strong>
+                    <span>Gas: {{ log.gas_usage }}</span>
+                </div>
+                <div class="breakdown-co2">
+                    {{ (log.electricity_kwh * 0.82) | round(2) }} kg
+                </div>
+            </div>
+            <div class="breakdown-item">
+                <div class="breakdown-icon">🛍️</div>
+                <div class="breakdown-info">
+                    <strong>{{ log.shopping_items }} item{{ 's' if log.shopping_items != 1 }}</strong>
+                    <span>New purchases</span>
+                </div>
+                <div class="breakdown-co2">
+                    {{ (log.shopping_items * 0.6) | round(2) }} kg
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- AI Tips -->
+    {% if tips %}
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">🤖 Your personalised AI tips</h2>
+            <span class="card-badge">Powered by GPT-4o</span>
+        </div>
+        <div class="tips-list">
+            {% for tip in tips %}
+            <div class="tip-card">
+                <div class="tip-num">{{ loop.index }}</div>
+                <p>{{ tip }}</p>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Actions -->
+    <div class="results-actions">
+        <a href="{{ url_for('dashboard') }}" class="btn btn-primary">Back to dashboard</a>
+        <a href="{{ url_for('history') }}" class="btn btn-outline">View history</a>
+        <a href="{{ url_for('log_activity') }}" class="btn btn-outline">Log another day</a>
+    </div>
+
+</div>
+{% block scripts %}
+<script>
+const co2   = {{ log.total_co2 }};
+const pct   = Math.min(co2 / 24, 1);
+const color = co2 <= 6 ? '#27ae60' : co2 <= 12 ? '#f39c12' : '#e74c3c';
+const canvas = document.getElementById('scoreRing');
+const ctx    = canvas.getContext('2d');
+const cx = 80, cy = 80, r = 62;
+ctx.beginPath();
+ctx.arc(cx, cy, r, 0, Math.PI * 2);
+ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--border') || '#e0e0e0';
+ctx.lineWidth = 10;
+ctx.stroke();
+ctx.beginPath();
+ctx.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * pct);
+ctx.strokeStyle = color;
+ctx.lineWidth = 10;
+ctx.lineCap = 'round';
+ctx.stroke();
+</script>
+{% endblock %}
+{% endblock %}

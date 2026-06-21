@@ -1,0 +1,223 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — CarbonTrack{% endblock %}
+{% block head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+{% endblock %}
+{% block content %}
+<div class="page-wrap">
+
+    <!-- Page header -->
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">
+                {% set hour = now().hour if now is defined else 12 %}
+                Good day, {{ session.user_name }} 👋
+            </h1>
+            <p class="page-subtitle">Here's your carbon footprint overview</p>
+        </div>
+        <a href="{{ url_for('log_activity') }}" class="btn btn-primary">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            Log today
+        </a>
+    </div>
+
+    <!-- Today alert if not logged -->
+    {% if not today_log %}
+    <div class="alert-banner">
+        <span>📅</span>
+        <span>You haven't logged today yet. <a href="{{ url_for('log_activity') }}">Log now →</a></span>
+    </div>
+    {% endif %}
+
+    <!-- Stats row -->
+    <div class="stats-row">
+        <div class="stat-card {% if today_log %}{% if today_log.total_co2 <= 6 %}stat-green{% elif today_log.total_co2 <= 12 %}stat-yellow{% else %}stat-red{% endif %}{% endif %}">
+            <div class="stat-top">
+                <span class="stat-label">Today's CO₂</span>
+                <span class="stat-icon">📅</span>
+            </div>
+            <div class="stat-value">
+                {% if today_log %}{{ today_log.total_co2 }} <small>kg</small>
+                {% else %}<span class="stat-empty">Not logged</span>{% endif %}
+            </div>
+            {% if today_log %}
+            <div class="stat-sub">
+                {% if today_log.total_co2 <= 6 %}🌟 Excellent
+                {% elif today_log.total_co2 <= 12 %}🌿 Good
+                {% else %}⚠️ Above avg{% endif %}
+            </div>
+            {% endif %}
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-top">
+                <span class="stat-label">Your daily average</span>
+                <span class="stat-icon">📊</span>
+            </div>
+            <div class="stat-value">{{ avg_co2 }} <small>kg</small></div>
+            <div class="stat-sub">Global avg: 12 kg</div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-top">
+                <span class="stat-label">Days tracked</span>
+                <span class="stat-icon">🗓️</span>
+            </div>
+            <div class="stat-value">{{ total_logs }}</div>
+            <div class="stat-sub">Keep the streak going!</div>
+        </div>
+
+        <div class="stat-card {% if user.streak >= 7 %}stat-green{% endif %}">
+            <div class="stat-top">
+                <span class="stat-label">Current streak</span>
+                <span class="stat-icon">🔥</span>
+            </div>
+            <div class="stat-value">{{ user.streak or 0 }} <small>days</small></div>
+            <div class="stat-sub">
+                {% if user.streak >= 7 %}Week warrior!
+                {% elif user.streak >= 3 %}On a roll!
+                {% elif user.streak == 1 %}Just started
+                {% else %}Start logging daily{% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Chart + badges row -->
+    <div class="two-col">
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title">Last 7 days</h2>
+                <a href="{{ url_for('history') }}" class="card-link">View all →</a>
+            </div>
+            <div class="chart-wrap">
+                <canvas id="weekChart"></canvas>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title">Recent badges</h2>
+                <a href="{{ url_for('profile') }}" class="card-link">All badges →</a>
+            </div>
+            {% if badges_earned %}
+            <div class="badges-grid">
+                {% for b in badges_earned %}
+                <div class="badge-pill earned" title="{{ b.desc }}">
+                    <span>{{ b.icon }}</span>
+                    <span>{{ b.name }}</span>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="empty-small">
+                <p>No badges yet. Log your first day to earn your first badge!</p>
+                <a href="{{ url_for('log_activity') }}" class="btn btn-outline btn-sm">Log today</a>
+            </div>
+            {% endif %}
+
+            <div class="card-header" style="margin-top:20px;padding-top:16px;border-top:1px solid var(--border);">
+                <h2 class="card-title">🏆 Top 5 users</h2>
+                <a href="{{ url_for('leaderboard') }}" class="card-link">Full board →</a>
+            </div>
+            {% if leaderboard %}
+            <div class="mini-leaderboard">
+                {% for row in leaderboard %}
+                <div class="mini-lb-row {% if loop.index == 1 %}lb-gold{% endif %}">
+                    <span class="lb-rank">{{ loop.index }}</span>
+                    <span class="lb-name">{{ row.name }}</span>
+                    <span class="lb-score {% if row.avg_co2 <= 8 %}score-green{% elif row.avg_co2 <= 12 %}score-yellow{% else %}score-red{% endif %}">
+                        {{ row.avg_co2 }} kg
+                    </span>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p class="muted-sm">Log at least 3 days to appear on the leaderboard.</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Recent logs -->
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">Recent logs</h2>
+            <a href="{{ url_for('history') }}" class="card-link">View all →</a>
+        </div>
+        {% if logs %}
+        <div class="log-table-wrap">
+            <table class="log-table">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Transport</th>
+                        <th>Diet</th>
+                        <th>Electricity</th>
+                        <th>CO₂</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for log in logs %}
+                    <tr>
+                        <td class="td-date">{{ log.date }}</td>
+                        <td>{{ log.transport_type | replace('_',' ') | title }}</td>
+                        <td>{{ log.diet_type | replace('_',' ') | title }}</td>
+                        <td>{{ log.electricity_kwh }} kWh</td>
+                        <td>
+                            <span class="co2-chip {% if log.total_co2 <= 6 %}chip-green{% elif log.total_co2 <= 12 %}chip-yellow{% else %}chip-red{% endif %}">
+                                {{ log.total_co2 }} kg
+                            </span>
+                        </td>
+                        <td><a href="{{ url_for('results', date=log.date) }}" class="tbl-link">View →</a></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <span>🌿</span>
+            <p>No logs yet. Start tracking your daily activities.</p>
+            <a href="{{ url_for('log_activity') }}" class="btn btn-primary">Log your first day</a>
+        </div>
+        {% endif %}
+    </div>
+
+</div>
+
+{% block scripts %}
+<script>
+const labels = {{ weekly | map(attribute='label') | list | tojson }};
+const values = {{ weekly | map(attribute='co2') | list | tojson }};
+const ctx = document.getElementById('weekChart').getContext('2d');
+const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+const gridColor = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.05)';
+const textColor = isDark ? '#a0a0a0' : '#888';
+new Chart(ctx, {
+    type: 'bar',
+    data: {
+        labels,
+        datasets: [{
+            data: values,
+            backgroundColor: values.map(v => v > 12 ? '#e74c3c99' : v > 6 ? '#f39c1299' : '#27ae6099'),
+            borderColor: values.map(v => v > 12 ? '#e74c3c' : v > 6 ? '#f39c12' : '#27ae60'),
+            borderWidth: 2,
+            borderRadius: 6,
+            borderSkipped: false
+        }]
+    },
+    options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false },
+            tooltip: { callbacks: { label: c => `${c.raw} kg CO₂` } }
+        },
+        scales: {
+            y: { beginAtZero: true, grid: { color: gridColor },
+                 ticks: { color: textColor, callback: v => v + ' kg' } },
+            x: { grid: { display: false }, ticks: { color: textColor } }
+        }
+    }
+});
+</script>
+{% endblock %}
+{% endblock %}

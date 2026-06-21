@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CarbonTrack — Know Your Footprint, Reduce Your Impact</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/landing.css') }}">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌱</text></svg>">
+</head>
+<body class="landing-body">
+
+<nav class="landing-nav">
+    <div class="landing-nav-inner">
+        <a href="/" class="nav-brand">
+            <span class="brand-icon">🌱</span>
+            <span class="brand-text">CarbonTrack</span>
+        </a>
+        <div class="landing-nav-links">
+            <a href="#how-it-works">How it works</a>
+            <a href="#features">Features</a>
+            <a href="{{ url_for('login') }}" class="btn btn-outline-sm">Log in</a>
+            <a href="{{ url_for('register') }}" class="btn btn-primary-sm">Get started free</a>
+        </div>
+    </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+    <div class="hero-inner">
+        <div class="hero-badge">🌍 Track · Reduce · Impact</div>
+        <h1 class="hero-title">
+            Understand your<br>
+            <span class="hero-highlight">carbon footprint</span><br>
+            in minutes a day
+        </h1>
+        <p class="hero-subtitle">
+            Log your daily activities, get your personal CO₂ score,
+            and receive AI-powered tips to live more sustainably —
+            all for free.
+        </p>
+        <div class="hero-cta">
+            <a href="{{ url_for('register') }}" class="btn btn-hero-primary">
+                Start tracking free
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+            </a>
+            <a href="#how-it-works" class="btn btn-hero-outline">See how it works</a>
+        </div>
+        <div class="hero-stats">
+            <div class="hero-stat">
+                <span class="stat-num">12 kg</span>
+                <span class="stat-lbl">Global avg CO₂/day</span>
+            </div>
+            <div class="hero-stat-divider"></div>
+            <div class="hero-stat">
+                <span class="stat-num">10 badges</span>
+                <span class="stat-lbl">To earn & collect</span>
+            </div>
+            <div class="hero-stat-divider"></div>
+            <div class="hero-stat">
+                <span class="stat-num">AI tips</span>
+                <span class="stat-lbl">Personalised daily</span>
+            </div>
+        </div>
+    </div>
+    <div class="hero-visual">
+        <div class="mock-card">
+            <div class="mock-header">
+                <span class="mock-dot red"></span>
+                <span class="mock-dot yellow"></span>
+                <span class="mock-dot green"></span>
+                <span class="mock-title">Today's Score</span>
+            </div>
+            <div class="mock-score">
+                <div class="mock-ring">
+                    <svg viewBox="0 0 120 120" width="120" height="120">
+                        <circle cx="60" cy="60" r="50" fill="none" stroke="#e8e8e8" stroke-width="10"/>
+                        <circle cx="60" cy="60" r="50" fill="none" stroke="#27ae60" stroke-width="10"
+                            stroke-dasharray="188 126" stroke-dashoffset="-39" stroke-linecap="round"/>
+                    </svg>
+                    <div class="mock-ring-text">
+                        <span class="mock-co2">8.4</span>
+                        <span class="mock-unit">kg CO₂</span>
+                    </div>
+                </div>
+                <div class="mock-badge-green">🌿 Below average</div>
+            </div>
+            <div class="mock-tips">
+                <div class="mock-tip">🚲 Try cycling for short trips</div>
+                <div class="mock-tip">🥗 One plant-based meal saved 0.5 kg</div>
+                <div class="mock-tip">💡 Unplug idle devices tonight</div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section class="how-it-works" id="how-it-works">
+    <div class="section-inner">
+        <div class="section-label">How it works</div>
+        <h2 class="section-title">Three steps to a greener life</h2>
+        <div class="steps-grid">
+            <div class="step-card">
+                <div class="step-num">1</div>
+                <div class="step-icon">📝</div>
+                <h3>Log your day</h3>
+                <p>Tell us how you got around, what you ate, and how much energy you used. Takes under 2 minutes.</p>
+            </div>
+            <div class="step-card">
+                <div class="step-num">2</div>
+                <div class="step-icon">🤖</div>
+                <h3>Get your score</h3>
+                <p>We calculate your exact CO₂ output and compare it to the global average of 12 kg per day.</p>
+            </div>
+            <div class="step-card">
+                <div class="step-num">3</div>
+                <div class="step-icon">📈</div>
+                <h3>Reduce over time</h3>
+                <p>AI-generated tips specific to your habits, badge milestones, and a leaderboard to stay motivated.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- FEATURES -->
+<section class="features" id="features">
+    <div class="section-inner">
+        <div class="section-label">Features</div>
+        <h2 class="section-title">Everything you need to reduce your impact</h2>
+        <div class="features-grid">
+            <div class="feature-card">
+                <div class="feature-icon" style="background:#eafaf1;color:#27ae60;">📊</div>
+                <h3>Personal dashboard</h3>
+                <p>See your daily, weekly, and monthly CO₂ trends in one clean view.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon" style="background:#fef9e7;color:#f39c12;">🤖</div>
+                <h3>AI-powered tips</h3>
+                <p>GPT-4o analyses your specific habits and gives personalised, actionable advice.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon" style="background:#eaf4fb;color:#2980b9;">🏆</div>
+                <h3>Badges & streaks</h3>
+                <p>Earn badges for green days, streaks, and milestones. Log every day to build your streak.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon" style="background:#fdedec;color:#e74c3c;">📧</div>
+                <h3>Email notifications</h3>
+                <p>Weekly summaries, badge alerts, and password reset — delivered straight to your inbox.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon" style="background:#f5eef8;color:#8e44ad;">🥇</div>
+                <h3>Leaderboard</h3>
+                <p>Compare your average CO₂ with other users. Who can get the lowest score?</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon" style="background:#eafaf1;color:#27ae60;">🌙</div>
+                <h3>Dark mode</h3>
+                <p>Easy on the eyes at night. Your preference is saved and synced across sessions.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- CTA BANNER -->
+<section class="cta-banner">
+    <div class="section-inner">
+        <h2>Ready to know your footprint?</h2>
+        <p>Join CarbonTrack today. Free forever, no credit card needed.</p>
+        <a href="{{ url_for('register') }}" class="btn btn-hero-primary">
+            Create your free account
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+        </a>
+    </div>
+</section>
+
+<!-- FOOTER -->
+<footer class="landing-footer">
+    <div class="section-inner">
+        <div class="footer-brand">
+            <span>🌱</span> CarbonTrack
+        </div>
+        <p class="footer-tagline">Helping people understand and reduce their carbon footprint — one day at a time.</p>
+        <div class="footer-links">
+            <a href="{{ url_for('login') }}">Login</a>
+            <a href="{{ url_for('register') }}">Register</a>
+        </div>
+        <p class="footer-copy">© {{ 2025 }} CarbonTrack. Built for the Prompt War Challenge.</p>
+    </div>
+</footer>
+
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

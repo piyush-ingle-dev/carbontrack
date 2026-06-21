@@ -1,0 +1,206 @@
+{% extends "base.html" %}
+{% block title %}Profile & Settings — CarbonTrack{% endblock %}
+{% block content %}
+<div class="page-wrap page-narrow">
+
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">Profile & Settings</h1>
+            <p class="page-subtitle">Manage your account and preferences</p>
+        </div>
+    </div>
+
+    <!-- Profile card -->
+    <div class="card">
+        <div class="profile-header">
+            <div class="profile-avatar-lg">
+                {% if user.avatar %}
+                    <img src="{{ user.avatar }}" alt="Avatar" class="profile-avatar-img">
+                {% else %}
+                    {{ user.name[0].upper() }}
+                {% endif %}
+            </div>
+            <div class="profile-meta">
+                <h2>{{ user.name }}</h2>
+                <p class="muted-sm">{{ user.email }}</p>
+                <p class="muted-sm">Member since {{ user.created_at[:10] }}</p>
+                {% if user.google_id %}
+                <span class="pill pill-blue">Google account</span>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Update profile -->
+    <div class="card">
+        <h2 class="card-title">Personal info</h2>
+        <form method="POST">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="action" value="update_profile">
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="name">Full name</label>
+                    <input type="text" name="name" id="name" value="{{ user.name }}" required>
+                </div>
+                <div class="form-group">
+                    <label for="phone">Phone number <span class="optional">(optional)</span></label>
+                    <input type="tel" name="phone" id="phone"
+                           value="{{ user.phone or '' }}" placeholder="+91 00000 00000">
+                    <span class="input-hint">For future SMS notifications</span>
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="bio">Short bio <span class="optional">(optional)</span></label>
+                <textarea name="bio" id="bio" rows="2"
+                          placeholder="e.g. Trying to live more sustainably in Nagpur">{{ user.bio or '' }}</textarea>
+            </div>
+            <button type="submit" class="btn btn-primary">Save changes</button>
+        </form>
+    </div>
+
+    <!-- Notifications -->
+    <div class="card">
+        <h2 class="card-title">Email notifications</h2>
+        <form method="POST">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="action" value="update_profile">
+            <input type="hidden" name="name" value="{{ user.name }}">
+            <div class="toggle-list">
+                <div class="toggle-item">
+                    <div class="toggle-info">
+                        <strong>Weekly summary</strong>
+                        <p>Your avg CO₂ this week vs last week, sent every Monday</p>
+                    </div>
+                    <label class="toggle-switch">
+                        <input type="checkbox" name="notify_weekly"
+                               {% if user.notify_weekly %}checked{% endif %}>
+                        <span class="toggle-slider"></span>
+                    </label>
+                </div>
+                <div class="toggle-item">
+                    <div class="toggle-info">
+                        <strong>Badge alerts</strong>
+                        <p>Get an email when you earn a new badge</p>
+                    </div>
+                    <label class="toggle-switch">
+                        <input type="checkbox" name="notify_badges"
+                               {% if user.notify_badges %}checked{% endif %}>
+                        <span class="toggle-slider"></span>
+                    </label>
+                </div>
+            </div>
+            <button type="submit" class="btn btn-outline" style="margin-top:16px;">Save preferences</button>
+        </form>
+    </div>
+
+    <!-- Appearance -->
+    <div class="card">
+        <h2 class="card-title">Appearance</h2>
+        <div class="toggle-item">
+            <div class="toggle-info">
+                <strong>Dark mode</strong>
+                <p>Easy on the eyes at night</p>
+            </div>
+            <label class="toggle-switch">
+                <input type="checkbox" id="darkModeToggle"
+                       {% if user.dark_mode %}checked{% endif %}
+                       onchange="toggleDark()">
+                <span class="toggle-slider"></span>
+            </label>
+        </div>
+    </div>
+
+    <!-- Change password -->
+    {% if user.password %}
+    <div class="card">
+        <h2 class="card-title">Change password</h2>
+        <form method="POST">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="action" value="change_password">
+            <div class="form-group">
+                <label for="current_password">Current password</label>
+                <div class="input-password-wrap">
+                    <input type="password" name="current_password" id="current_password"
+                           placeholder="Your current password">
+                    <button type="button" class="toggle-pw"
+                            onclick="togglePassword('current_password')" tabindex="-1">
+                        <svg class="eye-icon" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                             stroke="currentColor" stroke-width="2">
+                            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                            <circle cx="12" cy="12" r="3"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="new_password">New password</label>
+                    <div class="input-password-wrap">
+                        <input type="password" name="new_password" id="new_password"
+                               placeholder="At least 8 characters"
+                               oninput="checkPasswordStrength(this.value)">
+                        <button type="button" class="toggle-pw"
+                                onclick="togglePassword('new_password')" tabindex="-1">
+                            <svg class="eye-icon" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                                 stroke="currentColor" stroke-width="2">
+                                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                                <circle cx="12" cy="12" r="3"/>
+                            </svg>
+                        </button>
+                    </div>
+                    <div class="password-strength" id="pwStrength">
+                        <div class="strength-bar">
+                            <div class="strength-fill" id="strengthFill"></div>
+                        </div>
+                        <span class="strength-label" id="strengthLabel"></span>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="confirm_password">Confirm new password</label>
+                    <div class="input-password-wrap">
+                        <input type="password" name="confirm_password" id="confirm_password"
+                               placeholder="Repeat new password">
+                        <button type="button" class="toggle-pw"
+                                onclick="togglePassword('confirm_password')" tabindex="-1">
+                            <svg class="eye-icon" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                                 stroke="currentColor" stroke-width="2">
+                                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                                <circle cx="12" cy="12" r="3"/>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <button type="submit" class="btn btn-outline">Update password</button>
+        </form>
+    </div>
+    {% else %}
+    <div class="card">
+        <h2 class="card-title">Password</h2>
+        <p class="muted-sm">You signed up with Google, so there's no password to manage here.</p>
+    </div>
+    {% endif %}
+
+    <!-- Badges -->
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">Your badges</h2>
+            <span class="card-badge">{{ earned_keys | length }} / {{ badge_defs | length }} earned</span>
+        </div>
+        <div class="badges-full-grid">
+            {% for key, b in badge_defs.items() %}
+            <div class="badge-card {% if key in earned_keys %}badge-earned{% else %}badge-locked{% endif %}"
+                 title="{{ b.desc }}">
+                <span class="badge-card-icon">{{ b.icon if key in earned_keys else '🔒' }}</span>
+                <strong>{{ b.name }}</strong>
+                <small>{{ b.desc }}</small>
+                {% if key in earned_keys %}
+                <span class="badge-earned-label">Earned ✓</span>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+</div>
+{% endblock %}

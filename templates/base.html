@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="{{ 'dark' if session.get('dark_mode') else 'light' }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="CarbonTrack — Track your daily carbon footprint, get AI-powered tips, and reduce your environmental impact.">
+    <meta name="theme-color" content="#27ae60">
+    <title>{% block title %}CarbonTrack{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌱</text></svg>">
+    {% block head %}{% endblock %}
+</head>
+<body>
+
+<a href="#main-content" class="skip-link">Skip to main content</a>
+
+{% if session.user_id %}
+<nav class="navbar" role="navigation" aria-label="Main navigation">
+    <div class="nav-inner">
+        <a href="{{ url_for('dashboard') }}" class="nav-brand" aria-label="CarbonTrack home">
+            <span class="brand-icon" aria-hidden="true">🌱</span>
+            <span class="brand-text">CarbonTrack</span>
+        </a>
+
+        <div class="nav-links" id="navLinks" role="menubar" aria-label="Site navigation">
+            <a href="{{ url_for('dashboard') }}" role="menuitem"
+               class="nav-link {% if request.endpoint == 'dashboard' %}active{% endif %}"
+               {% if request.endpoint == 'dashboard' %}aria-current="page"{% endif %}>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+                Dashboard
+            </a>
+            <a href="{{ url_for('log_activity') }}" role="menuitem"
+               class="nav-link {% if request.endpoint == 'log_activity' %}active{% endif %}"
+               {% if request.endpoint == 'log_activity' %}aria-current="page"{% endif %}>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                Log Today
+            </a>
+            <a href="{{ url_for('history') }}" role="menuitem"
+               class="nav-link {% if request.endpoint == 'history' %}active{% endif %}"
+               {% if request.endpoint == 'history' %}aria-current="page"{% endif %}>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+                History
+            </a>
+            <a href="{{ url_for('leaderboard') }}" role="menuitem"
+               class="nav-link {% if request.endpoint == 'leaderboard' %}active{% endif %}"
+               {% if request.endpoint == 'leaderboard' %}aria-current="page"{% endif %}>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><polyline points="18 20 18 10"/><polyline points="12 20 12 4"/><polyline points="6 20 6 14"/></svg>
+                Leaderboard
+            </a>
+        </div>
+
+        <div class="nav-actions">
+            <button class="btn-icon" id="darkToggle"
+                    aria-label="Toggle dark mode"
+                    aria-pressed="{{ 'true' if session.get('dark_mode') else 'false' }}"
+                    onclick="toggleDark()">
+                <svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+                <svg class="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+            </button>
+            <div class="nav-avatar-wrap">
+                <button class="nav-avatar" id="avatarBtn"
+                        aria-label="User menu for {{ session.get('user_name', 'User') }}"
+                        aria-haspopup="true"
+                        aria-expanded="false"
+                        onclick="toggleUserMenu()">
+                    {% if session.get('user_name') %}{{ session.user_name[0].upper() }}{% else %}U{% endif %}
+                </button>
+                <div class="user-dropdown" id="userDropdown" role="menu" aria-label="User menu">
+                    <div class="dropdown-header">
+                        <span class="dropdown-name">{{ session.get('user_name','User') }}</span>
+                        <span class="dropdown-email">{{ session.get('user_email','') }}</span>
+                    </div>
+                    <a href="{{ url_for('profile') }}" class="dropdown-item" role="menuitem">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                        Profile &amp; Settings
+                    </a>
+                    <a href="{{ url_for('logout') }}" class="dropdown-item dropdown-logout" role="menuitem">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                        Logout
+                    </a>
+                </div>
+            </div>
+            <button class="btn-icon mobile-menu-btn" id="mobileMenuBtn"
+                    onclick="toggleMobileMenu()"
+                    aria-label="Open navigation menu"
+                    aria-expanded="false"
+                    aria-controls="navLinks">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            </button>
+        </div>
+    </div>
+</nav>
+{% endif %}
+
+<!-- Toast container -->
+<div class="toast-container" id="toastContainer" role="alert" aria-live="polite" aria-atomic="false">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+            <div class="toast toast-{{ category }} toast-show" data-auto-dismiss role="status">
+                <span class="toast-icon" aria-hidden="true">
+                    {% if category == 'success' %}✓{% elif category == 'error' %}✕{% elif category == 'info' %}ℹ{% else %}!{% endif %}
+                </span>
+                <span class="toast-msg">{{ message }}</span>
+                <button class="toast-close" aria-label="Dismiss notification" onclick="this.parentElement.remove()">×</button>
+            </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+</div>
+
+<main class="main-content {% if not session.user_id %}no-nav{% endif %}" id="main-content" tabindex="-1">
+    {% block content %}{% endblock %}
+</main>
+
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

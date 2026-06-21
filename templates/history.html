@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+{% block title %}History — CarbonTrack{% endblock %}
+{% block head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+{% endblock %}
+{% block content %}
+<div class="page-wrap">
+
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">Your History</h1>
+            <p class="page-subtitle">All your logged days, most recent first</p>
+        </div>
+    </div>
+
+    {% if logs %}
+
+    <!-- Summary stats -->
+    {% set total = logs | length %}
+    {% set avg = (logs | map(attribute='total_co2') | sum / total) | round(2) %}
+    {% set best = logs | map(attribute='total_co2') | min %}
+    {% set worst = logs | map(attribute='total_co2') | max %}
+
+    <div class="stats-row stats-row-3">
+        <div class="stat-card">
+            <div class="stat-top"><span class="stat-label">Total days logged</span><span class="stat-icon">📅</span></div>
+            <div class="stat-value">{{ total }}</div>
+            <div class="stat-sub">Keep going!</div>
+        </div>
+        <div class="stat-card stat-green">
+            <div class="stat-top"><span class="stat-label">Best day</span><span class="stat-icon">🌟</span></div>
+            <div class="stat-value">{{ best }} <small>kg</small></div>
+            <div class="stat-sub">Your lowest CO₂</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-top"><span class="stat-label">Your average</span><span class="stat-icon">📊</span></div>
+            <div class="stat-value">{{ avg }} <small>kg</small></div>
+            <div class="stat-sub">Global avg: 12 kg</div>
+        </div>
+    </div>
+
+    <!-- Trend chart -->
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">CO₂ trend — last 30 days</h2>
+        </div>
+        <div class="chart-wrap chart-tall">
+            <canvas id="historyChart"></canvas>
+        </div>
+    </div>
+
+    <!-- Table -->
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">All logs</h2>
+            <span class="card-badge">{{ total }} entries</span>
+        </div>
+        <div class="log-table-wrap">
+            <table class="log-table">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Transport</th>
+                        <th>Diet</th>
+                        <th>Electricity</th>
+                        <th>Shopping</th>
+                        <th>CO₂</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for log in logs %}
+                    <tr>
+                        <td class="td-date">{{ log.date }}</td>
+                        <td>{{ log.transport_type | replace('_',' ') | title }}</td>
+                        <td>{{ log.diet_type | replace('_',' ') | title }}</td>
+                        <td>{{ log.electricity_kwh }} kWh</td>
+                        <td>{{ log.shopping_items }} items</td>
+                        <td>
+                            <span class="co2-chip
+                                {% if log.total_co2 <= 6 %}chip-green
+                                {% elif log.total_co2 <= 12 %}chip-yellow
+                                {% else %}chip-red{% endif %}">
+                                {{ log.total_co2 }} kg
+                            </span>
+                        </td>
+                        <td><a href="{{ url_for('results', date=log.date) }}" class="tbl-link">View →</a></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    {% else %}
+    <div class="empty-state-full">
+        <span>📊</span>
+        <h2>No history yet</h2>
+        <p>Log your first day to start building your history and see trends over time.</p>
+        <a href="{{ url_for('log_activity') }}" class="btn btn-primary">Log today</a>
+    </div>
+    {% endif %}
+
+</div>
+{% block scripts %}
+{% if logs %}
+<script>
+const raw = {{ logs | map(attribute='date') | list | tojson }};
+const vals = {{ logs | map(attribute='total_co2') | list | tojson }};
+const labels = raw.slice().reverse().slice(-30);
+const values = vals.slice().reverse().slice(-30);
+const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+const gridColor = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.05)';
+const textColor = isDark ? '#a0a0a0' : '#888';
+const ctx = document.getElementById('historyChart').getContext('2d');
+new Chart(ctx, {
+    type: 'line',
+    data: {
+        labels,
+        datasets: [{
+            label: 'CO₂ (kg)',
+            data: values,
+            borderColor: '#27ae60',
+            backgroundColor: 'rgba(39,174,96,0.08)',
+            tension: 0.35,
+            fill: true,
+            pointBackgroundColor: values.map(v => v > 12 ? '#e74c3c' : v > 6 ? '#f39c12' : '#27ae60'),
+            pointRadius: 5,
+            pointHoverRadius: 7
+        }, {
+            label: 'Global avg',
+            data: Array(labels.length).fill(12),
+            borderColor: '#e74c3c55',
+            borderDash: [6, 4],
+            borderWidth: 1.5,
+            pointRadius: 0,
+            fill: false
+        }]
+    },
+    options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: {
+            legend: { display: true, labels: { color: textColor, boxWidth: 12 } },
+            tooltip: { callbacks: { label: c => `${c.raw} kg CO₂` } }
+        },
+        scales: {
+            y: { beginAtZero: true, grid: { color: gridColor },
+                 ticks: { color: textColor, callback: v => v + ' kg' } },
+            x: { grid: { display: false }, ticks: { color: textColor, maxTicksLimit: 10 } }
+        }
+    }
+});
+</script>
+{% endif %}
+{% endblock %}
+{% endblock %}

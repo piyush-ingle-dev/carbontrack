@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+{% block title %}Leaderboard — CarbonTrack{% endblock %}
+{% block content %}
+<div class="page-wrap">
+
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">Leaderboard</h1>
+            <p class="page-subtitle">Ranked by average daily CO₂ — lowest wins</p>
+        </div>
+    </div>
+
+    {% if board %}
+
+    <!-- Top 3 podium -->
+    {% if board | length >= 3 %}
+    <div class="podium">
+        <!-- 2nd -->
+        <div class="podium-place podium-2">
+            <div class="podium-avatar">
+                {% if board[1].avatar %}
+                    <img src="{{ board[1].avatar }}" alt="">
+                {% else %}
+                    {{ board[1].name[0].upper() }}
+                {% endif %}
+                {% if board[1].id == current_uid %}
+                <span class="you-dot"></span>
+                {% endif %}
+            </div>
+            <div class="podium-name">{{ board[1].name.split()[0] }}</div>
+            <div class="podium-score">{{ board[1].avg_co2 }} kg</div>
+            <div class="podium-block podium-block-2">🥈</div>
+        </div>
+
+        <!-- 1st -->
+        <div class="podium-place podium-1">
+            <div class="podium-crown">👑</div>
+            <div class="podium-avatar podium-avatar-lg">
+                {% if board[0].avatar %}
+                    <img src="{{ board[0].avatar }}" alt="">
+                {% else %}
+                    {{ board[0].name[0].upper() }}
+                {% endif %}
+                {% if board[0].id == current_uid %}
+                <span class="you-dot"></span>
+                {% endif %}
+            </div>
+            <div class="podium-name">{{ board[0].name.split()[0] }}</div>
+            <div class="podium-score">{{ board[0].avg_co2 }} kg</div>
+            <div class="podium-block podium-block-1">🥇</div>
+        </div>
+
+        <!-- 3rd -->
+        <div class="podium-place podium-3">
+            <div class="podium-avatar">
+                {% if board[2].avatar %}
+                    <img src="{{ board[2].avatar }}" alt="">
+                {% else %}
+                    {{ board[2].name[0].upper() }}
+                {% endif %}
+                {% if board[2].id == current_uid %}
+                <span class="you-dot"></span>
+                {% endif %}
+            </div>
+            <div class="podium-name">{{ board[2].name.split()[0] }}</div>
+            <div class="podium-score">{{ board[2].avg_co2 }} kg</div>
+            <div class="podium-block podium-block-3">🥉</div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Full table -->
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">Full rankings</h2>
+            <span class="card-badge">{{ board | length }} users</span>
+        </div>
+        <div class="log-table-wrap">
+            <table class="log-table">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>User</th>
+                        <th>Avg daily CO₂</th>
+                        <th>Days logged</th>
+                        <th>Streak</th>
+                        <th>vs global avg</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in board %}
+                    <tr class="{% if row.id == current_uid %}tr-highlight{% endif %}">
+                        <td>
+                            {% if loop.index == 1 %}🥇
+                            {% elif loop.index == 2 %}🥈
+                            {% elif loop.index == 3 %}🥉
+                            {% else %}{{ loop.index }}{% endif %}
+                        </td>
+                        <td>
+                            <div class="lb-user-cell">
+                                <div class="lb-mini-avatar">
+                                    {% if row.avatar %}
+                                        <img src="{{ row.avatar }}" alt="">
+                                    {% else %}
+                                        {{ row.name[0].upper() }}
+                                    {% endif %}
+                                </div>
+                                <span>{{ row.name }}
+                                    {% if row.id == current_uid %}
+                                    <span class="you-tag">you</span>
+                                    {% endif %}
+                                </span>
+                            </div>
+                        </td>
+                        <td>
+                            <span class="co2-chip
+                                {% if row.avg_co2 <= 6 %}chip-green
+                                {% elif row.avg_co2 <= 12 %}chip-yellow
+                                {% else %}chip-red{% endif %}">
+                                {{ row.avg_co2 }} kg
+                            </span>
+                        </td>
+                        <td>{{ row.total_logs }}</td>
+                        <td>{{ row.streak or 0 }} 🔥</td>
+                        <td>
+                            {% set diff = (row.avg_co2 - 12) | round(1) %}
+                            {% if diff <= 0 %}
+                            <span style="color:var(--green);">{{ diff }} kg ▼</span>
+                            {% else %}
+                            <span style="color:var(--red);">+{{ diff }} kg ▲</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="card info-card">
+        <p>
+            Rankings are based on <strong>average daily CO₂</strong> across all logged days.
+            Users with fewer than 1 logged day are not shown.
+            Log consistently to improve your rank.
+        </p>
+    </div>
+
+    {% else %}
+    <div class="empty-state-full">
+        <span>🏆</span>
+        <h2>No rankings yet</h2>
+        <p>Be the first! Log your activities and appear on the leaderboard.</p>
+        <a href="{{ url_for('log_activity') }}" class="btn btn-primary">Log today</a>
+    </div>
+    {% endif %}
+
+</div>
+{% endblock %}
